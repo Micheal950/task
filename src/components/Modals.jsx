@@ -3,6 +3,7 @@ import { ProductIllustration } from './ProductIllustration';
 
 export function LearnMoreModal({ product, color, quantity, onAdd, onClose }) {
   if (!product) return null;
+  const activeColor = color || product.defaultColor || 'White';
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
@@ -19,11 +20,7 @@ export function LearnMoreModal({ product, color, quantity, onAdd, onClose }) {
 
         <div className="modal-product-header">
           <div className="modal-product-image">
-            <ProductIllustration
-              productId={product.id}
-              color={color || product.defaultColor || 'White'}
-              size="card"
-            />
+            <ProductIllustration productId={product.id} color={activeColor} size="card" />
           </div>
           <div>
             {product.badge && <span className="product-badge">{product.badge}</span>}
@@ -55,7 +52,7 @@ export function LearnMoreModal({ product, color, quantity, onAdd, onClose }) {
             type="button"
             className="checkout-btn"
             onClick={() => {
-              onAdd(product.id, quantity + 1);
+              onAdd(product.id, activeColor, quantity + 1);
               onClose();
             }}
           >
@@ -74,6 +71,8 @@ export function CheckoutModal({ summary, onClose }) {
   const [submitted, setSubmitted] = useState(false);
 
   if (!summary) return null;
+
+  const totalUnits = summary.hardwareLines.reduce((sum, line) => sum + line.qty, 0);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -99,7 +98,7 @@ export function CheckoutModal({ summary, onClose }) {
               Complete your order
             </h3>
             <p className="modal-subtitle">
-              {summary.hardwareItems.length} hardware item(s)
+              {totalUnits} hardware item(s)
               {summary.selectedPlan && summary.selectedPlan.price > 0
                 ? ` + ${summary.selectedPlan.name}`
                 : ''}{' '}
@@ -168,72 +167,3 @@ export function CheckoutModal({ summary, onClose }) {
     </div>
   );
 }
-
-export function SaveSystemModal({ isOpen, onSaveEmail, onClose }) {
-  const [email, setEmail] = useState('');
-  const [saved, setSaved] = useState(false);
-
-  if (!isOpen) return null;
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSaveEmail(email);
-    setSaved(true);
-  };
-
-  return (
-    <div className="modal-backdrop" onClick={onClose} role="presentation">
-      <div
-        className="modal-panel"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="save-modal-title"
-      >
-        <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close modal">
-          ×
-        </button>
-
-        {!saved ? (
-          <>
-            <h3 id="save-modal-title" className="modal-title">
-              Save my system for later
-            </h3>
-            <p className="modal-subtitle">
-              We&apos;ll save your configuration locally and email you a copy of your custom
-              bundle.
-            </p>
-            <form className="modal-form" onSubmit={handleSubmit}>
-              <label className="form-field">
-                <span>Email address</span>
-                <input
-                  type="email"
-                  required
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-              <button type="submit" className="checkout-btn">
-                Save Configuration
-              </button>
-            </form>
-          </>
-        ) : (
-          <div className="modal-success-state">
-            <div className="modal-success-check">✓</div>
-            <h3 className="modal-title">System saved!</h3>
-            <p className="modal-subtitle">
-              Your personalized configuration is saved in this browser and ready whenever you
-              return.
-            </p>
-            <button type="button" className="checkout-btn" onClick={onClose}>
-              Back to System
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-

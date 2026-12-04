@@ -4,15 +4,17 @@ import { ProductIllustration } from './ProductIllustration';
 
 export function ProductCard({
   product,
-  quantity,
+  variantQuantities = {},
   selectedColor,
   onQuantityChange,
   onColorChange,
   onLearnMore,
   isCenteredTablet = false,
 }) {
-  const isSelected = quantity > 0;
   const activeColor = selectedColor || product.defaultColor || 'White';
+  const activeQty = variantQuantities[activeColor] || 0;
+  const totalProductQty = Object.values(variantQuantities).reduce((sum, q) => sum + q, 0);
+  const isSelected = totalProductQty > 0;
   const hasDiscount = product.regularPrice > product.price;
 
   return (
@@ -64,22 +66,22 @@ export function ProductCard({
         )}
 
         <div className="product-card-footer">
-          <div className="qty-stepper" aria-label={`${product.name} quantity`}>
+          <div className="qty-stepper" aria-label={`${product.name} ${activeColor} quantity`}>
             <button
               type="button"
               className="qty-btn"
-              onClick={() => onQuantityChange(product.id, Math.max(0, quantity - 1))}
-              disabled={quantity <= 0}
-              aria-label={`Decrease ${product.name} quantity`}
+              onClick={() => onQuantityChange(product.id, activeColor, Math.max(0, activeQty - 1))}
+              disabled={activeQty <= 0}
+              aria-label={`Decrease ${product.name} ${activeColor} quantity`}
             >
               −
             </button>
-            <span className="qty-value">{quantity}</span>
+            <span className="qty-value">{activeQty}</span>
             <button
               type="button"
               className="qty-btn"
-              onClick={() => onQuantityChange(product.id, quantity + 1)}
-              aria-label={`Increase ${product.name} quantity`}
+              onClick={() => onQuantityChange(product.id, activeColor, activeQty + 1)}
+              aria-label={`Increase ${product.name} ${activeColor} quantity`}
             >
               +
             </button>
@@ -98,4 +100,3 @@ export function ProductCard({
     </article>
   );
 }
-

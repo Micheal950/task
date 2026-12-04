@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ACCESSORIES, CAMERAS, PLANS, SENSORS } from './data/products';
+import {
+  ACCESSORIES,
+  CAMERAS,
+  INITIAL_PLAN_ID,
+  PLANS,
+  SENSORS,
+  STEPS,
+} from './data/products';
 import {
   CameraStepIcon,
   PlanStepIcon,
@@ -10,18 +17,14 @@ import { AccordionStep } from './components/AccordionStep';
 import { ProductCard } from './components/ProductCard';
 import { PlanSection } from './components/PlanSection';
 import { SecuritySummary } from './components/SecuritySummary';
-import {
-  CheckoutModal,
-  LearnMoreModal,
-  SaveSystemModal,
-} from './components/Modals';
+import { CheckoutModal, LearnMoreModal } from './components/Modals';
 
-const STORAGE_KEY = 'wyze_security_system_v1';
+const STORAGE_KEY = 'wyze_security_system_v2';
 
-function buildInitialQuantities() {
+function buildInitialVariantQuantities() {
   const initial = {};
   [...CAMERAS, ...SENSORS, ...ACCESSORIES].forEach((item) => {
-    initial[item.id] = item.defaultQty || 0;
+    initial[item.id] = { ...(item.defaultQuantities || {}) };
   });
   return initial;
 }
@@ -34,15 +37,28 @@ function buildInitialColors() {
   return initial;
 }
 
+function countDistinctSelected(products, variantQuantities) {
+  return products.filter((product) => {
+    const productVariants = variantQuantities[product.id] || {};
+    return Object.values(productVariants).some((qty) => qty > 0);
+  }).length;
+}
+
+const STEP_ICONS = {
+  cameras: <CameraStepIcon />,
+  plan: <PlanStepIcon />,
+  sensors: <SensorStepIcon />,
+  accessories: <ProtectionStepIcon />,
+};
+
 export default function App() {
   const [openStep, setOpenStep] = useState(1);
-  const [quantities, setQuantities] = useState(buildInitialQuantities);
+  const [variantQuantities, setVariantQuantities] = useState(buildInitialVariantQuantities);
   const [colors, setColors] = useState(buildInitialColors);
-  const [selectedPlanId, setSelectedPlanId] = useState('cam-unlimited');
+  const [selectedPlanId, setSelectedPlanId] = useState(INITIAL_PLAN_ID);
 
   const [learnMoreProduct, setLearnMoreProduct] = useState(null);
   const [checkoutSummary, setCheckoutSummary] = useState(null);
-  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
@@ -50,7 +66,9 @@ export default function App() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed.quantities) setQuantities((prev) => ({ ...prev, ...parsed.quantities }));
+        if (parsed.variantQuantities) {
+          setVariantQuantities((prev) => ({ ...prev, ...parsed.variantQuantities }));
+        }
         if (parsed.colors) setColors((prev) => ({ ...prev, ...parsed.colors }));
         if (parsed.selectedPlanId) setSelectedPlanId(parsed.selectedPlanId);
       }
@@ -58,10 +76,13 @@ export default function App() {
     }
   }, []);
 
-  const handleQuantityChange = (productId, nextQty) => {
-    setQuantities((prev) => ({
+  const handleQuantityChange = (productId, variant, nextQty) => {
+    setVariantQuantities((prev) => ({
       ...prev,
-      [productId]: Math.max(0, nextQty),
+      [productId]: {
+        ...(prev[productId] || {}),
+        [variant]: Math.max(0, nextQty),
+      },
     }));
   };
 
@@ -76,7 +97,7 @@ export default function App() {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ quantities, colors, selectedPlanId })
+        JSON.stringify({ variantQuantities, colors, selectedPlanId })
       );
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 4000);
@@ -88,10 +109,18 @@ export default function App() {
     setOpenStep((current) => (current === stepNum ? null : stepNum));
   };
 
-  const cameraSelectedCount = CAMERAS.filter((c) => (quantities[c.id] || 0) > 0).length;
-  const planSelectedCount = selectedPlanId && selectedPlanId !== 'no-plan' ? 1 : 0;
-  const sensorSelectedCount = SENSORS.filter((s) => (quantities[s.id] || 0) > 0).length;
-  const accessorySelectedCount = ACCESSORIES.filter((a) => (quantities[a.id] || 0) > 0).length;
+  const stepCounts = {
+    cameras: countDistinctSelected(CAMERAS, variantQuantities),
+    plan: selectedPlanId && selectedPlanId !== 'no-plan' ? 1 : 0,
+    sensors: countDistinctSelected(SENSORS, variantQuantities),
+    accessories: countDistinctSelected(ACCESSORIES, variantQuantities),
+  };
+
+  const stepProducts = {
+    cameras: CAMERAS,
+    sensors: SENSORS,
+    accessories: ACCESSORIES,
+  };
 
   const selectedPlan = PLANS.find((p) => p.id === selectedPlanId) || PLANS[0];
 
@@ -103,6 +132,13 @@ export default function App() {
     }
   };
 
+  const activeLearnMoreColor = learnMoreProduct
+    ? colors[learnMoreProduct.id] || learnMoreProduct.defaultColor || 'White'
+    : 'White';
+  const activeLearnMoreQty = learnMoreProduct
+    ? (variantQuantities[learnMoreProduct.id] || {})[activeLearnMoreColor] || 0
+    : 0;
+
   return (
     <div className="page-shell">
       <main className="configurator-container">
@@ -110,136 +146,74 @@ export default function App() {
 
         <div className="configurator-layout">
           <div className="steps-column">
-            <AccordionStep
-              stepNumber={1}
-              title="Choose your cameras"
-              icon={<CameraStepIcon />}
-              selectedCount={cameraSelectedCount}
-              isOpen={openStep === 1}
-              onToggle={() => toggleStep(1)}
-            >
-              <div className="step-content-wrapper">
-                <div className="product-grid product-grid--cameras">
-                  {CAMERAS.map((camera, index) => (
-                    <ProductCard
-                      key={camera.id}
-                      product={camera}
-                      quantity={quantities[camera.id] || 0}
-                      selectedColor={colors[camera.id]}
-                      onQuantityChange={handleQuantityChange}
-                      onColorChange={handleColorChange}
-                      onLearnMore={setLearnMoreProduct}
-                      isCenteredTablet={index === CAMERAS.length - 1}
-                    />
-                  ))}
-                </div>
-                <div className="step-next-row">
-                  <button
-                    type="button"
-                    className="next-step-btn"
-                    onClick={() => setOpenStep(2)}
-                  >
-                    Next: Choose your plan
-                  </button>
-                </div>
-              </div>
-            </AccordionStep>
-
-            <AccordionStep
-              stepNumber={2}
-              title="Choose your plan"
-              icon={<PlanStepIcon />}
-              selectedCount={planSelectedCount}
-              isOpen={openStep === 2}
-              onToggle={() => toggleStep(2)}
-            >
-              <PlanSection
-                plans={PLANS}
-                selectedPlanId={selectedPlanId}
-                onSelectPlan={setSelectedPlanId}
-                onNext={() => setOpenStep(3)}
-              />
-            </AccordionStep>
-
-            <AccordionStep
-              stepNumber={3}
-              title="Choose your sensors"
-              icon={<SensorStepIcon />}
-              selectedCount={sensorSelectedCount}
-              isOpen={openStep === 3}
-              onToggle={() => toggleStep(3)}
-            >
-              <div className="step-content-wrapper">
-                <div className="product-grid product-grid--four">
-                  {SENSORS.map((sensor) => (
-                    <ProductCard
-                      key={sensor.id}
-                      product={sensor}
-                      quantity={quantities[sensor.id] || 0}
-                      selectedColor={colors[sensor.id]}
-                      onQuantityChange={handleQuantityChange}
-                      onColorChange={handleColorChange}
-                      onLearnMore={setLearnMoreProduct}
-                    />
-                  ))}
-                </div>
-                <div className="step-next-row">
-                  <button
-                    type="button"
-                    className="next-step-btn"
-                    onClick={() => setOpenStep(4)}
-                  >
-                    Next: Add extra protection
-                  </button>
-                </div>
-              </div>
-            </AccordionStep>
-
-            <AccordionStep
-              stepNumber={4}
-              title="Add extra protection"
-              icon={<ProtectionStepIcon />}
-              selectedCount={accessorySelectedCount}
-              isOpen={openStep === 4}
-              onToggle={() => toggleStep(4)}
-            >
-              <div className="step-content-wrapper">
-                <div className="product-grid product-grid--four">
-                  {ACCESSORIES.map((item) => (
-                    <ProductCard
-                      key={item.id}
-                      product={item}
-                      quantity={quantities[item.id] || 0}
-                      selectedColor={colors[item.id]}
-                      onQuantityChange={handleQuantityChange}
-                      onColorChange={handleColorChange}
-                      onLearnMore={setLearnMoreProduct}
-                    />
-                  ))}
-                </div>
-                <div className="step-next-row">
-                  <button
-                    type="button"
-                    className="next-step-btn"
-                    onClick={scrollToSummary}
-                  >
-                    Review your security system
-                  </button>
-                </div>
-              </div>
-            </AccordionStep>
+            {STEPS.map((step) => (
+              <AccordionStep
+                key={step.key}
+                stepNumber={step.number}
+                totalSteps={STEPS.length}
+                title={step.title}
+                icon={STEP_ICONS[step.key]}
+                selectedCount={stepCounts[step.key]}
+                isOpen={openStep === step.number}
+                onToggle={() => toggleStep(step.number)}
+              >
+                {step.key === 'plan' ? (
+                  <PlanSection
+                    plans={PLANS}
+                    selectedPlanId={selectedPlanId}
+                    onSelectPlan={setSelectedPlanId}
+                    onNext={() => setOpenStep(3)}
+                  />
+                ) : (
+                  <div className="step-content-wrapper">
+                    <div
+                      className={`product-grid ${
+                        step.key === 'cameras' ? 'product-grid--cameras' : 'product-grid--four'
+                      }`}
+                    >
+                      {stepProducts[step.key].map((product, index, arr) => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          variantQuantities={variantQuantities[product.id] || {}}
+                          selectedColor={colors[product.id]}
+                          onQuantityChange={handleQuantityChange}
+                          onColorChange={handleColorChange}
+                          onLearnMore={setLearnMoreProduct}
+                          isCenteredTablet={
+                            step.key === 'cameras' && index === arr.length - 1
+                          }
+                        />
+                      ))}
+                    </div>
+                    <div className="step-next-row">
+                      <button
+                        type="button"
+                        className="next-step-btn"
+                        onClick={() =>
+                          step.number < STEPS.length
+                            ? setOpenStep(step.number + 1)
+                            : scrollToSummary()
+                        }
+                      >
+                        {step.nextLabel}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </AccordionStep>
+            ))}
           </div>
 
           <SecuritySummary
             cameras={CAMERAS}
             sensors={SENSORS}
             accessories={ACCESSORIES}
-            quantities={quantities}
-            colors={colors}
+            variantQuantities={variantQuantities}
             selectedPlan={selectedPlan}
             onQuantityChange={handleQuantityChange}
             onCheckout={setCheckoutSummary}
-            onSaveForLater={() => setIsSaveModalOpen(true)}
+            onSaveForLater={handleSaveConfiguration}
             onChangePlanClick={() => setOpenStep(2)}
             savedNotice={savedNotice}
           />
@@ -249,8 +223,8 @@ export default function App() {
       {learnMoreProduct && (
         <LearnMoreModal
           product={learnMoreProduct}
-          color={colors[learnMoreProduct.id]}
-          quantity={quantities[learnMoreProduct.id] || 0}
+          color={activeLearnMoreColor}
+          quantity={activeLearnMoreQty}
           onAdd={handleQuantityChange}
           onClose={() => setLearnMoreProduct(null)}
         />
@@ -262,15 +236,6 @@ export default function App() {
           onClose={() => setCheckoutSummary(null)}
         />
       )}
-
-      {isSaveModalOpen && (
-        <SaveSystemModal
-          isOpen={isSaveModalOpen}
-          onSaveEmail={handleSaveConfiguration}
-          onClose={() => setIsSaveModalOpen(false)}
-        />
-      )}
     </div>
   );
 }
-

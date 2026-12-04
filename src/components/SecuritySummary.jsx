@@ -1,13 +1,26 @@
 import React from 'react';
+import { SHIPPING_REGULAR_PRICE } from '../data/products';
 import { GuaranteeSeal, PlanMiniBadge, ShippingTruckIcon } from './Icons';
 import { ProductIllustration } from './ProductIllustration';
+
+function buildVariantLines(products, variantQuantities) {
+  const lines = [];
+  products.forEach((product) => {
+    const productVariants = variantQuantities[product.id] || {};
+    Object.entries(productVariants).forEach(([variant, qty]) => {
+      if (qty > 0) {
+        lines.push({ product, variant, qty });
+      }
+    });
+  });
+  return lines;
+}
 
 export function SecuritySummary({
   cameras,
   sensors,
   accessories,
-  quantities,
-  colors,
+  variantQuantities,
   selectedPlan,
   onQuantityChange,
   onCheckout,
@@ -15,27 +28,27 @@ export function SecuritySummary({
   onChangePlanClick,
   savedNotice,
 }) {
-  const activeCameras = cameras.filter((item) => (quantities[item.id] || 0) > 0);
-  const activeSensors = sensors.filter((item) => (quantities[item.id] || 0) > 0);
-  const activeAccessories = accessories.filter((item) => (quantities[item.id] || 0) > 0);
+  const cameraLines = buildVariantLines(cameras, variantQuantities);
+  const sensorLines = buildVariantLines(sensors, variantQuantities);
+  const accessoryLines = buildVariantLines(accessories, variantQuantities);
 
-  const hardwareItems = [...activeCameras, ...activeSensors, ...activeAccessories];
+  const hardwareLines = [...cameraLines, ...sensorLines, ...accessoryLines];
 
-  const hardwareRegular = hardwareItems.reduce(
-    (sum, item) => sum + item.regularPrice * (quantities[item.id] || 0),
+  const hardwareRegular = hardwareLines.reduce(
+    (sum, line) => sum + line.product.regularPrice * line.qty,
     0
   );
-  const hardwareTotal = hardwareItems.reduce(
-    (sum, item) => sum + item.price * (quantities[item.id] || 0),
+  const hardwareTotal = hardwareLines.reduce(
+    (sum, line) => sum + line.product.price * line.qty,
     0
   );
 
   const planRegular = selectedPlan ? selectedPlan.regularPrice : 0;
   const planTotal = selectedPlan ? selectedPlan.price : 0;
 
-  const hasItems = hardwareItems.length > 0;
+  const hasItems = hardwareLines.length > 0;
   const qualifiesFreeShipping = hardwareTotal >= 50 || hasItems;
-  const shippingRegular = hasItems ? 5.99 : 0;
+  const shippingRegular = hasItems ? SHIPPING_REGULAR_PRICE : 0;
   const shippingTotal = qualifiesFreeShipping ? 0 : shippingRegular;
 
   const regularTotal = hardwareRegular + planRegular + shippingRegular;
@@ -43,25 +56,29 @@ export function SecuritySummary({
   const savings = Math.max(0, regularTotal - currentTotal);
   const monthlyEstimate = currentTotal > 0 ? Math.max(1, Math.round(currentTotal / 10)) : 0;
 
-  const renderGroup = (label, items) => {
-    if (items.length === 0) return null;
+  const renderGroup = (label, lines) => {
+    if (lines.length === 0) return null;
     return (
       <div className="summary-group">
         <div className="summary-group-label">{label}</div>
-        {items.map((item) => {
-          const qty = quantities[item.id] || 0;
-          const lineRegular = item.regularPrice * qty;
-          const linePrice = item.price * qty;
+        {lines.map(({ product, variant, qty }) => {
+          const lineRegular = product.regularPrice * qty;
+          const linePrice = product.price * qty;
           const hasDiscount = lineRegular > linePrice;
-          const itemColor = colors[item.id] || item.defaultColor || 'White';
+          const showVariantLabel = product.colors && product.colors.length > 0;
 
           return (
-            <div key={item.id} className="summary-row">
+            <div key={`${product.id}::${variant}`} className="summary-row">
               <div className="summary-item-info">
                 <div className="summary-thumb">
-                  <ProductIllustration productId={item.id} color={itemColor} size="thumb" />
+                  <ProductIllustration productId={product.id} color={variant} size="thumb" />
                 </div>
-                <span className="summary-item-name">{item.name}</span>
+                <span className="summary-item-name">
+                  {product.name}
+                  {showVariantLabel && (
+                    <span className="summary-variant-label"> ({variant})</span>
+                  )}
+                </span>
               </div>
 
               <div className="summary-item-controls">
@@ -69,8 +86,8 @@ export function SecuritySummary({
                   <button
                     type="button"
                     className="qty-btn"
-                    onClick={() => onQuantityChange(item.id, Math.max(0, qty - 1))}
-                    aria-label={`Remove one ${item.name}`}
+                    onClick={() => onQuantityChange(product.id, variant, Math.max(0, qty - 1))}
+                    aria-label={`Remove one ${product.name} ${variant}`}
                   >
                     −
                   </button>
@@ -78,8 +95,8 @@ export function SecuritySummary({
                   <button
                     type="button"
                     className="qty-btn"
-                    onClick={() => onQuantityChange(item.id, qty + 1)}
-                    aria-label={`Add one ${item.name}`}
+                    onClick={() => onQuantityChange(product.id, variant, qty + 1)}
+                    aria-label={`Add one ${product.name} ${variant}`}
                   >
                     +
                   </button>
@@ -113,9 +130,9 @@ export function SecuritySummary({
           </p>
 
           <div className="summary-items-list">
-            {renderGroup('CAMERAS', activeCameras)}
-            {renderGroup('SENSORS', activeSensors)}
-            {renderGroup('ACCESSORIES', activeAccessories)}
+            {renderGroup('CAMERAS', cameraLines)}
+            {renderGroup('SENSORS', sensorLines)}
+            {renderGroup('ACCESSORIES', accessoryLines)}
 
             {selectedPlan && (
               <div className="summary-group">
@@ -218,7 +235,7 @@ export function SecuritySummary({
           <button
             type="button"
             className="checkout-btn"
-            onClick={() => onCheckout({ currentTotal, savings, hardwareItems, selectedPlan })}
+            onClick={() => onCheckout({ currentTotal, savings, hardwareLines, selectedPlan })}
             disabled={!hasItems && (!selectedPlan || selectedPlan.price === 0)}
           >
             Checkout
@@ -226,7 +243,7 @@ export function SecuritySummary({
 
           <div className="save-later-wrap">
             <button type="button" className="save-later-link" onClick={onSaveForLater}>
-              {savedNotice ? 'System saved!' : 'Save my system for later'}
+              {savedNotice ? 'System saved! Will restore on return' : 'Save my system for later'}
             </button>
           </div>
         </div>
@@ -234,4 +251,3 @@ export function SecuritySummary({
     </aside>
   );
 }
-

@@ -28,7 +28,7 @@ export function AccordionStep({
           </div>
         </div>
         <div className="step-header-right">
-          {selectedCount > 0 && (
+          {isOpen && selectedCount > 0 && (
             <span className="step-selected-count">{selectedCount} selected</span>
           )}
           <span className="step-chevron" aria-hidden="true">
@@ -41,4 +41,3 @@ export function AccordionStep({
     </section>
   );
 }
-
