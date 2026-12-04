@@ -1,0 +1,51 @@
+:root {
+  --color-bg: #ffffff;
+  --color-lavender-bg: #eef4ff;
+  --color-lavender-tint: #f5f7ff;
+  --color-purple: #4a2eda;
+  --color-purple-hover: #3d22c4;
+  --color-purple-soft: #ebe7ff;
+  --color-mint-bg: #f1faf7;
+  --color-mint-border: #7fc4b3;
+  --color-green: #109b6e;
+  --color-red-strike: #d9534f;
+  --color-text: #181b23;
+  --color-text-secondary: #5e6473;
+  --color-text-muted: #828898;
+  --color-border: #e4e7ef;
+  --color-card-border: #e6e9f2;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+
