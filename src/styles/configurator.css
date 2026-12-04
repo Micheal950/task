@@ -1,4 +1,3 @@
-/* Page Shell */
 .page-shell {
   min-height: 100vh;
   background-color: var(--color-bg);
@@ -26,7 +25,6 @@
   gap: 0;
 }
 
-/* Accordion Steps */
 .steps-column {
   display: flex;
   flex-direction: column;
@@ -136,7 +134,6 @@
   gap: 14px;
 }
 
-/* Product Grids - Mobile first: 1 column horizontal cards */
 .product-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -233,7 +230,6 @@
   color: var(--color-purple-hover);
 }
 
-/* Color Swatches */
 .color-swatches {
   display: flex;
   flex-wrap: wrap;
@@ -264,7 +260,6 @@
   font-weight: 600;
 }
 
-/* Card Footer (Stepper + Price) */
 .product-card-footer {
   display: flex;
   align-items: center;
@@ -337,7 +332,6 @@
   color: var(--color-text);
 }
 
-/* Next Step Button */
 .step-next-row {
   display: flex;
   justify-content: center;
@@ -360,7 +354,6 @@
   border-color: var(--color-purple);
 }
 
-/* Plan Cards (Step 2) */
 .plan-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -468,7 +461,6 @@
   color: var(--color-green);
 }
 
-/* Security Summary Card */
 .summary-card {
   background-color: var(--color-lavender-bg);
   padding: 18px 14px 22px;
@@ -638,7 +630,6 @@
   padding: 12px 0;
 }
 
-/* Guarantee & Totals */
 .summary-right-col {
   display: flex;
   flex-direction: column;
@@ -752,7 +743,6 @@
   color: var(--color-purple);
 }
 
-/* Modals */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -900,9 +890,6 @@
   justify-content: center;
 }
 
-/* =========================================================
-   TABLET LAYOUT (768px - 1099px) -> Matches Figma Frame 1735
-   ========================================================= */
 @media (min-width: 768px) {
   .page-shell {
     padding: 24px 20px 44px;
@@ -948,9 +935,6 @@
   }
 }
 
-/* =========================================================
-   DESKTOP LAYOUT (>= 1100px) -> Matches Figma Frame 1736
-   ========================================================= */
 @media (min-width: 1100px) {
   .page-shell {
     padding: 28px 32px 56px;
@@ -986,7 +970,6 @@
     justify-self: stretch;
   }
 
-  /* Vertical card orientation on Desktop */
   .product-card {
     flex-direction: column;
     align-items: stretch;
@@ -1015,7 +998,6 @@
     padding-top: 4px;
   }
 
-  /* Desktop 2-column horizontal summary card */
   .summary-card {
     position: static;
     border-radius: 4px;

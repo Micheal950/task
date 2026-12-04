@@ -55,7 +55,6 @@ export default function App() {
         if (parsed.selectedPlanId) setSelectedPlanId(parsed.selectedPlanId);
       }
     } catch {
-      // Ignore storage read errors
     }
   }, []);
 
@@ -82,7 +81,6 @@ export default function App() {
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 4000);
     } catch {
-      // Ignore storage write errors
     }
   };
 
